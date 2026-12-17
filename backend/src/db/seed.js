@@ -12,10 +12,13 @@ export const seedDatabase = async ({
   const usersCountRow = await dbClient.get('SELECT count(*) as count FROM users');
   if (toCount(usersCountRow) === 0) {
     const bootstrapUsername = String(process.env.ADMIN_BOOTSTRAP_USERNAME || 'admin').trim() || 'admin';
-    const bootstrapPassword = process.env.ADMIN_BOOTSTRAP_PASSWORD || (isProd ? null : '123456');
+    const bootstrapPassword = String(process.env.ADMIN_BOOTSTRAP_PASSWORD || '');
+    const isPlaceholderPassword = /replace_with|change_me|example_password/i.test(bootstrapPassword);
 
-    if (!bootstrapPassword) {
-      throw new Error('Missing ADMIN_BOOTSTRAP_PASSWORD for initial admin seeding');
+    if (bootstrapPassword.length < 16 || isPlaceholderPassword) {
+      throw new Error(
+        'ADMIN_BOOTSTRAP_PASSWORD must be a unique, non-placeholder value of at least 16 characters'
+      );
     }
 
     const hashedPassword = bcrypt.hashSync(bootstrapPassword, saltRounds);
