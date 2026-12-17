@@ -1,131 +1,114 @@
-# Click-Store Project Guide
+# Click Store — Project Guide
 
-## 1. Current Scope
-Click-Store currently contains:
-- A React + Vite frontend (`frontend/`) for both storefront and admin UI.
-- An Express + PostgreSQL backend API (`backend/`).
-- Runtime media uploads under `backend/storage/uploads/`.
-- A local restore snapshot under `_backups/20260221_225007/`.
+## Product scope
 
-Primary user-facing routes in the frontend:
-- Storefront: `/`, `/shop`, `/product/:id`, `/cart`, `/wishlist`, `/account`, `/:slug`.
-- Admin: `/admin` with nested sections for analytics/dashboard, activity, POS, products, categories, coupons, pages, orders, customers, users, settings.
+Click Store is a monorepo for an e-commerce storefront and its staff administration system. The frontend is a React single-page application; the backend is an Express API backed by PostgreSQL.
 
-Primary API modules in the backend:
-- `auth`, `customers`, `users`, `products`, `categories`, `orders`, `pages`, `settings`, `coupons`, `media`, `insights`, `system`.
+The system includes product and category management, customer accounts, wishlist, online orders, POS order entry for authenticated staff, coupons, CMS pages, media management, analytics, and activity logging.
 
-Auth model:
-- Cookie-first auth (staff + customer cookies).
-- Optional temporary legacy bearer-token fallback.
+## Repository layout
 
-## 2. Repository Layout
-- `.vscode/`
-  - Workspace excludes and search settings.
-- `backend/`
-  - `src/` app boot, middleware, modules, DB layer.
-  - `scripts/postgres-smoke.js` standalone PostgreSQL smoke script.
-  - `tests/api-smoke.test.js` Node test suite.
-  - `storage/uploads/` runtime uploaded files.
-- `frontend/`
-  - `src/` React application source.
-  - `scripts/check-storefront-semantic.mjs` semantic storefront guard.
-  - `public/` static assets.
-  - `dist/` generated production build output.
-- `_backups/20260221_225007/`
-  - Snapshot bundle (`click-store_source_snapshot.zip`), DB backup (`ecommerce_v2.db`), restore/checksum manifests, copied env files, and copied upload files.
+- `backend/` — Express API, PostgreSQL access, migrations/schema bootstrap, domain modules, middleware, scripts, and API tests.
+- `frontend/` — React + Vite storefront and administration application.
+- `ARCHITECTURE.md` — request lifecycle, authentication, backend modules, frontend state, and API surface.
+- `TREE_WITH_DESCRIPTIONS.md` — maintained high-level source tree.
 
-## 3. Environment Variables
-### 3.1 Backend (`backend/.env`)
-Variables used by runtime code:
-- `PORT` (default `5000`)
-- `HOST` (default `0.0.0.0`)
-- `NODE_ENV` (`development` / `production` / `test`)
-- `JWT_SECRET` (required and must be strong in production)
-- `BCRYPT_SALT_ROUNDS` (optional, default `10`, minimum effective value `4`)
-- `CORS_ORIGINS` (comma-separated allowlist)
-- `CORS_ORIGIN` (legacy single-origin alias still accepted)
-- `DATABASE_URL` (full PostgreSQL connection string, optional)
-- `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` (discrete PostgreSQL config)
-- `PG_SSL`, `PG_SSL_REJECT_UNAUTHORIZED` (PostgreSQL SSL toggles)
-- `PG_POOL_MAX` (accepted, but runtime currently forces pool size to `1`)
-- `ADMIN_BOOTSTRAP_USERNAME` (initial admin username on empty users table)
-- `ADMIN_BOOTSTRAP_PASSWORD` (required for first seed in production)
-- `ENABLE_LEGACY_BEARER_FALLBACK` (`1` by default; set `0` to disable bearer fallback)
+Runtime uploads, local environment files, database files, archives, and backups are not source code and must remain outside Git.
 
-Template-only note:
-- `DB_CLIENT` appears in `backend/.env.example` but is not currently read by runtime code.
+## Technology
 
-### 3.2 Frontend (`frontend/.env`)
-- `VITE_API_URL` (falls back to `/api` when empty)
+### Frontend
+- React 19, Vite 7, React Router 7
+- Axios, Tailwind CSS, Framer Motion, Recharts
+- JavaScript ES modules
 
-## 4. Local Development
-From repository root (separate terminals):
+### Backend
+- Node.js ES modules, Express 4
+- PostgreSQL through `pg`
+- JWT-based staff/customer authentication using HttpOnly cookies
+- Helmet, CORS allowlists, rate limiting, Multer upload validation
+- JavaScript ES modules
+
+## Prerequisites
+
+- Node.js 22 or newer
+- npm
+- PostgreSQL 16 or a compatible PostgreSQL server
+
+## Local setup
+
+### 1. Configure the backend
+
+From the repository root:
 
 ```powershell
-# Install dependencies
+Copy-Item backend/.env.example backend/.env
+```
+
+Set a local PostgreSQL connection using either `DATABASE_URL` or the discrete `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, and `PGDATABASE` values.
+
+Replace `JWT_SECRET` with a unique random value of at least 32 characters. Set a unique `ADMIN_BOOTSTRAP_PASSWORD` before the first database bootstrap. Never use example values in a deployed environment.
+
+### 2. Configure the frontend
+
+```powershell
+Copy-Item frontend/.env.example frontend/.env
+```
+
+Set `VITE_API_URL` to the backend API origin or the configured same-origin API path. The template defaults to `/api`.
+
+### 3. Install dependencies
+
+```powershell
 npm install --prefix backend
 npm install --prefix frontend
+```
 
-# Backend dev server
+### 4. Start the applications
+
+Use separate terminals:
+
+```powershell
 npm run dev --prefix backend
-
-# Frontend dev server
 npm run dev --prefix frontend
 ```
 
-Default local URLs:
+The documented local defaults are:
 - Frontend: `http://localhost:5173`
 - Backend: `http://localhost:5000`
 
-## 5. Verification Commands
+The backend exposes health checks at `/health` and `/api/health`.
+
+## Verification
+
+Backend:
+
 ```powershell
-# Backend syntax check
 npm run check --prefix backend
-
-# Backend tests
 npm test --prefix backend
-
-# Backend PostgreSQL smoke run
 npm run test:postgres-smoke --prefix backend
+```
 
-# Frontend lint
+Frontend:
+
+```powershell
 npm run lint --prefix frontend
-
-# Frontend semantic storefront guard
 npm run check:semantic-storefront --prefix frontend
-
-# Frontend production build
 npm run build --prefix frontend
-
-# Frontend combined checks
 npm run check:all --prefix frontend
 ```
 
-## 6. Runtime, Generated, and Backup Boundaries
-Source-of-truth code:
-- `backend/src/**`
-- `backend/tests/**`
-- `backend/scripts/**`
-- `frontend/src/**`
-- `frontend/scripts/**`
+The PostgreSQL smoke test requires a reachable disposable test database. Do not point tests at production data.
 
-Runtime data:
-- `backend/storage/uploads/**`
+## Security and operational boundaries
 
-Generated artifacts:
-- `frontend/dist/**`
-- `**/node_modules/**`
+- Keep `backend/.env` and `frontend/.env` local; only the example templates belong in Git.
+- Use unique, strong secrets and passwords in every environment.
+- Do not commit uploaded customer or staff media, database files, backups, or deployment archives.
+- Production CORS origins must be explicitly allowlisted.
+- The bootstrap admin account is created only when the users table is empty; rotate its password after initial setup.
+- The repository's local test fixtures are not production credentials.
 
-Backup snapshot (not source-of-truth for live code):
-- `_backups/20260221_225007/**`
+## Documentation
 
-## 7. Operational Notes
-- Schema + seed are triggered at backend startup (async bootstrap).
-- Initial seed creates default admin/settings/categories/products/pages when tables are empty.
-- `POST /api/orders` supports online orders publicly; POS source requires authenticated staff.
-- Maintenance mode in settings blocks non-admin storefront routes.
-- Wishlist supports guest mode in localStorage and server sync after customer login.
-
-## 8. Documentation Map
-- `ARCHITECTURE.md`: module architecture, boot flow, auth/session model, route groups, data flow.
-- `TREE_WITH_DESCRIPTIONS.md`: current repo tree with short per-file descriptions (excluding `node_modules`; generated/runtime folders summarized).
+Start with [ARCHITECTURE.md](ARCHITECTURE.md) for the detailed system design. This guide describes the supported local workflow; verify provider dashboards and production environment settings independently before operational changes.
