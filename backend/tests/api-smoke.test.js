@@ -25,7 +25,7 @@ const loginAs = async (agent, { username, password }) => {
 };
 
 const loginAsAdmin = async (agent) => {
-  const loginRes = await loginAs(agent, { username: 'admin', password: 'admin123456' });
+  const loginRes = await loginAs(agent, { username: 'admin', password: 'Admin_test_123456' });
   assert.equal(loginRes.body?.role, 'admin');
   return loginRes;
 };
@@ -44,7 +44,7 @@ const ensureStaffUser = async ({ username, password, role = 'editor', full_name 
 
 const ensureAdminUser = async () => {
   const username = 'admin';
-  const passwordHash = bcrypt.hashSync('admin123456', 10);
+  const passwordHash = bcrypt.hashSync('Admin_test_123456', 10);
   const existing = await dbGet('SELECT id FROM users WHERE username = ?', [username]);
   if (existing?.id) {
     await dbRun('UPDATE users SET password = ?, role = ?, full_name = ? WHERE id = ?', [
@@ -77,7 +77,7 @@ before(async () => {
   process.env.JWT_SECRET = 'test_only_jwt_secret_change_me';
   process.env.CORS_ORIGIN = 'http://localhost:5173';
   process.env.ADMIN_BOOTSTRAP_USERNAME = 'admin';
-  process.env.ADMIN_BOOTSTRAP_PASSWORD = 'admin123456';
+  process.env.ADMIN_BOOTSTRAP_PASSWORD = 'Admin_test_123456';
 
   const serverModule = await import('../src/server.js');
   app = serverModule.app;
