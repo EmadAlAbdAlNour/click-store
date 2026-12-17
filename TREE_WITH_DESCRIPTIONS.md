@@ -49,4 +49,4 @@ This is a maintained source-code map of the current Click Store repository. Gene
 | `frontend/dist/` | Generated production build |
 | `**/node_modules/` | Installed dependencies |
 | `_backups/`, `backups/` | Local backup archives; keep outside Git |
-| `*.db`, `*.sqlite*`, `*.dump`, `*.sql`, `*.zip` | Local data/export artifacts; keep outside Git |
+| `*.db`, `*.sqlite*`, `*.dump`, `*.zip` | Local data/export artifacts; keep outside Git |
