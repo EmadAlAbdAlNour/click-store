@@ -47,7 +47,10 @@ const parseTrustProxySetting = (value, fallback) => {
 const isProd = process.env.NODE_ENV === 'production';
 const rawSecretKey = String(process.env.JWT_SECRET || '').trim();
 if (isProd) {
-  const weakSecret = rawSecretKey.length < 32 || rawSecretKey === 'dev_secret_change_me';
+  const weakSecret =
+    rawSecretKey.length < 32 ||
+    rawSecretKey === 'dev_secret_change_me' ||
+    /replace_with|change_me|example_secret/i.test(rawSecretKey);
   if (weakSecret) {
     throw new Error('JWT_SECRET must be a strong value (minimum 32 characters) in production');
   }
