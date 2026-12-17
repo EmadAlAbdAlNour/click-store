@@ -4,7 +4,6 @@ const toCount = (row) => Number(row?.count || 0);
 
 export const seedDatabase = async ({
   dbClient,
-  isProd,
   saltRounds
 }) => {
   console.log('🌱 Checking & Seeding Data (PostgreSQL)...');
