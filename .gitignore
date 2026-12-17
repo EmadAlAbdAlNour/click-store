@@ -18,9 +18,7 @@ backend/storage/uploads/*
 *.db
 *.sqlite
 *.sqlite3
-*.dump
-*.sql
-*.zip
+*.dump*.zip
 
 # Local backups and editor caches
 _backups/
